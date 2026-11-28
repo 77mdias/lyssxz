@@ -32,7 +32,7 @@ export default function Home() {
         </h2>
         <ul className="flex flex-wrap gap-tie">
           {FILES.map((f) => (
-            <li key={f} className="rounded-pill border border-line px-3 py-1 font-mono text-measure">
+            <li key={f} className="rounded-pill border border-line px-3 py-1 font-mono text-dim">
               {f}
             </li>
           ))}

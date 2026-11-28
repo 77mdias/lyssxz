@@ -128,8 +128,8 @@
   --text-small: calc(var(--u) * .875);
   --text-small--line-height: 1.3;
   --text-small--letter-spacing: 0.01em;
-  --text-measure: calc(var(--u) * .8125);
-  --text-measure--line-height: 1.3;
+  --text-dim: calc(var(--u) * .8125);
+  --text-dim--line-height: 1.3;
   --text-label: 12px;
   --text-label--line-height: 1;
   --text-label--letter-spacing: 0.06em;
