@@ -1,3 +1,18 @@
 # Modelo de ameaças fica fora do repositório público até as defesas da F2 existirem (descreve como atacar o servidor e falhas abertas da skill).
 docs/seguranca/
 .superpowers/
+
+# dependências e build (Next.js)
+/node_modules
+/.next/
+/out/
+*.tsbuildinfo
+next-env.d.ts
+
+# testes
+/test-results/
+/playwright-report/
+
+# env: nenhum .env com valores no disco
+.env*
+!.env.example

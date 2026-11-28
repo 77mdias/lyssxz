@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+/* Tokens do DESIGN.md (docs/design/DESIGN.md) com os nomes da spec. Uma folha só: cor, medida, forma e movimento. */
+
+/* ATENÇÃO: este precisa ser o primeiro bloco do seletor da raiz do arquivo (tests/unit/tokens.test.ts lê o primeiro). */
+:root {
+  /* Cor, §2 */
+  --bg: #0B0B0D;
+  --surface-1: #18181B;
+  --surface-2: #212125;
+  --surface-3: #121214;
+  --text: #ECEBE7;
+  --text-muted: #A3A19C;
+  --text-fine: #8A8883;
+  --line: rgba(236, 235, 231, .18);
+  --line-2: rgba(236, 235, 231, .09);
+  --cut: #FF3D7F;
+  --cut-hover: #FF6A9C;
+  --cut-ink: #0B0B0D;
+  --measure: #4FD8E6;
+  --paper: #EDECE6;
+  --paper-muted: #5A5853;
+  /* nomes da especificação da tarefa, apontando para os mesmos valores */
+  --ink: var(--bg);
+  --ink-2: var(--paper-muted);
+  --magenta: var(--cut);
+  --cyan: var(--measure);
+
+  /* Layout, §4: unidade única e escala de espaço */
+  --u: clamp(15px, 1.25vw, 18px);
+  --tie: calc(var(--u) * .5);
+  --pair: var(--u);
+  --gs: calc(var(--u) * 1.5);
+  --row: calc(var(--u) * 2);
+  --group: calc(var(--u) * 3);
+  --section: calc(var(--u) * 4);
+  --s96: calc(var(--u) * 6);
+  --s128: calc(var(--u) * 8);
+  --gutter: calc(var(--u) * 2);
+  --side: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter)));
+
+  /* Forma, §5 */
+  --radius-pill: 999px;
+  --radius-panel: 20px;
+  --radius-card: 12px;
+  --radius-thumb: 8px;
+  --radius-mark: 2px;
+  --ring-line: inset 0 0 0 1px var(--line);
+
+  /* Movimento, §8.2: o passo da régua e três curvas */
+  --tick: 420ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-panel: 260ms;
+  --dur-modal: 300ms;
+  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-cut: steps(1);
+}
+
+/* 16px no celular (§4) */
+@media (max-width: 600px) {
+  :root {
+    --u: 16px;
+  }
+}
+
+/* Tailwind v4: os nomes viram utilitários (bg-bg, text-text, bg-cut, rounded-panel, text-display, font-mono) */
+@theme inline {
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1100px;
+
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-fine: var(--text-fine);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-cut: var(--cut);
+  --color-cut-hover: var(--cut-hover);
+  --color-cut-ink: var(--cut-ink);
+  --color-measure: var(--measure);
+  --color-paper: var(--paper);
+  --color-paper-muted: var(--paper-muted);
+
+  --radius-pill: 999px;
+  --radius-panel: 20px;
+  --radius-card: 12px;
+  --radius-thumb: 8px;
+  --radius-mark: 2px;
+
+  --spacing-tie: var(--tie);
+  --spacing-pair: var(--pair);
+  --spacing-gs: var(--gs);
+  --spacing-row: var(--row);
+  --spacing-group: var(--group);
+  --spacing-section: var(--section);
+  --spacing-s96: var(--s96);
+  --spacing-s128: var(--s128);
+  --spacing-gutter: var(--gutter);
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  /* Tipografia, §3: um peso só (400); a hierarquia vem do tamanho, da cor e do tracking */
+  --text-poster: clamp(56px, 10vw, 144px);
+  --text-poster--line-height: 1.02;
+  --text-poster--letter-spacing: -0.025em;
+  --text-display: clamp(44px, 1.7rem + 4.2vw, 88px);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.02em;
+  --text-statement: clamp(34px, 1.2rem + 3.6vw, 72px);
+  --text-statement--line-height: 1.02;
+  --text-statement--letter-spacing: -0.02em;
+  --text-feature: clamp(28px, 3.125vw, 45px);
+  --text-feature--line-height: 0.98;
+  --text-feature--letter-spacing: -0.015em;
+  --text-lede: calc(var(--u) * 1.25);
+  --text-lede--line-height: 1.25;
+  --text-title: clamp(20px, 1.8vw, 26px);
+  --text-title--line-height: 1.15;
+  --text-body: var(--u);
+  --text-body--line-height: 1.4;
+  --text-small: calc(var(--u) * .875);
+  --text-small--line-height: 1.3;
+  --text-small--letter-spacing: 0.01em;
+  --text-measure: calc(var(--u) * .8125);
+  --text-measure--line-height: 1.3;
+  --text-label: 12px;
+  --text-label--line-height: 1;
+  --text-label--letter-spacing: 0.06em;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--u);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* foco, §10 */
+:focus-visible {
+  outline: 2px solid var(--measure);
+  outline-offset: 3px;
+}
+
+/* papel vegetal, §2: tinta é o texto e o foco, magenta só como fundo de botão, ciano nunca */
+.on-paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.on-paper :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* botão de corte, §7: a ação do usuário, um por tela */
+.btn-cut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: var(--cut);
+  color: var(--cut-ink);
+  font-size: calc(var(--u) * 1.25);
+  transition:
+    background-color var(--dur-base) var(--ease-snap),
+    transform var(--dur-fast) var(--ease-snap);
+}
+
+.btn-cut:hover {
+  background: var(--cut-hover);
+}
+
+.btn-cut:active {
+  transform: scale(.98);
+}
+
+/* movimento reduzido, §8.6 */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
