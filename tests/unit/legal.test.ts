@@ -94,7 +94,9 @@ describe("/privacidade", () => {
   test("não promete prazo de limpeza nem apagar tudo", async () => {
     const { default: Page } = await import("@/app/privacidade/page");
     const t = text(Page());
-    expect(t).toMatch(/limpeza periódica/);
+    expect(t).toMatch(/ainda não existe/);
+    expect(t).not.toMatch(/limpeza periódica/);
+    expect(t).not.toMatch(/janela curta/);
     expect(t).toMatch(/política dele/);
     expect(t).not.toMatch(/apagamos a conta e os dados pessoais/i);
   });

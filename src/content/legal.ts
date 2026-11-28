@@ -130,7 +130,7 @@ export const TERMS: Section[] = [
     title: "Apagar a conta",
     body: [
       `Você pode pedir a qualquer momento. Até a tela de exclusão chegar, peça pelo contato desta página, usando o e-mail da conta. O prazo para atender é ${LEGAL.deletionDeadline}.`,
-      "Apagar a conta remove a conta e o que está ligado a ela. Contadores de segurança sem ligação direta com a conta e sessões vencidas saem numa limpeza periódica. O que o serviço de e-mail guarda segue a política dele. Se algo precisar ser guardado por obrigação legal, dizemos o quê.",
+      "Apagar a conta remove a conta e o que está ligado a ela. Sessões vencidas de contas ativas e contadores de segurança sem ligação direta com a conta (IP, ou e-mail em hash) ficam guardados até uma rotina de limpeza que ainda não existe. Quando ela entrar, o prazo aparece aqui, numa nova versão. O que o serviço de e-mail guarda segue a política dele. Se algo precisar ser guardado por obrigação legal, dizemos o quê.",
     ],
   },
   {
@@ -169,7 +169,7 @@ export const PRIVACY: Section[] = [
         "cada sessão aberta, com o IP e o user agent (navegador e sistema) de quem entrou;",
         "a versão dos termos que você aceitou e a hora do aceite;",
         "eventos de produto gravados no servidor, hoje account_created e email_verified, com a hora e a conta;",
-        "contadores de segurança para limitar tentativas e bloquear abuso: IP e rota, ou o e-mail em hash, numa janela curta de tempo;",
+        "contadores de segurança para limitar tentativas e bloquear abuso: IP e rota, ou o e-mail em hash;",
         "se o seu e-mail está na lista de espera ou de convites, guardado antes de existir uma conta;",
         "se você entra com o GitHub: a foto do perfil e os tokens de acesso que o GitHub fornece.",
       ],
@@ -221,7 +221,7 @@ export const PRIVACY: Section[] = [
     id: "guarda",
     title: "Quanto tempo guardamos",
     body: [
-      `Os dados da conta ficam enquanto a conta existir. O ZIP da captura dura ${DAYS} dias. Ao apagar a conta, removemos a conta e o que está ligado a ela, e os eventos de produto ficam sem dono: perdem a ligação com você. Contadores de segurança sem ligação direta com a conta e sessões vencidas saem numa limpeza periódica. O que o serviço de e-mail guarda segue a política dele.`,
+      `Os dados da conta ficam enquanto a conta existir. O ZIP da captura dura ${DAYS} dias. Ao apagar a conta, removemos a conta e o que está ligado a ela, e os eventos de produto ficam sem dono: perdem a ligação com você. Sessões vencidas de contas ativas e contadores de segurança sem ligação direta com a conta (IP, ou e-mail em hash) ficam guardados até uma rotina de limpeza que ainda não existe. Quando ela entrar, o prazo aparece aqui, numa nova versão. O que o serviço de e-mail guarda segue a política dele.`,
     ],
   },
   {
