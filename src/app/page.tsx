@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { isSignupOpen } from "@/modules/auth/signup-gate";
 
 const FILES = ["DESIGN.md", "tokens.json", "tokens.css", "tema Tailwind", "motion.ts", "preview.html", "prompt de partida"];
 
 // T01 (ux-lyssxz.md): a frase do produto, a regra "estude, não copie" e o caminho para a lista de espera.
-// O botão aponta para /cadastro quando o cadastro abrir (isSignupOpen, Tarefa 5).
-export default function Home() {
+// O botão aponta para /cadastro quando o cadastro está aberto (isSignupOpen) e para a lista de espera enquanto não.
+export const dynamic = "force-dynamic"; // lê app_setting: não pode ser fixada no build
+
+export default async function Home() {
+  const open = await isSignupOpen();
   return (
     <main id="conteudo" className="mx-auto flex min-h-dvh max-w-[1440px] flex-col gap-section px-gutter py-s96">
       <header className="flex flex-col gap-row">
@@ -13,8 +17,8 @@ export default function Home() {
         <p className="max-w-[34em] text-lede text-text-muted">
           Cole o link de um site. A Lyssxz captura, mede e escreve o design system para você estudar e construir o seu.
         </p>
-        <Link href="/lista-de-espera" className="btn-cut self-start max-sm:w-full">
-          Entrar na lista
+        <Link href={open ? "/cadastro" : "/lista-de-espera"} className="btn-cut self-start max-sm:w-full">
+          {open ? "Criar conta" : "Entrar na lista"}
         </Link>
       </header>
 
