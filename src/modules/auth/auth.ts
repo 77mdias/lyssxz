@@ -23,6 +23,8 @@ const appUrl = process.env.APP_URL ?? "http://localhost:3002";
 
 /** Cookie assinado com o aceite dos termos, gravado pela tela de cadastro antes do botão do GitHub. */
 export const TERMS_COOKIE = "lyssxz_terms";
+/** Curto de propósito: vale só para o salto até o GitHub; o aceite de /cadastro não serve a uma entrada feita depois. */
+export const TERMS_COOKIE_MAX_AGE = 5 * 60;
 /** Valor do cookie, assinado como o better-call confere (`valor.HMAC-SHA256 em base64`). */
 export const termsCookieValue = () =>
   `${TERMS_VERSION}.${createHmac("sha256", process.env.BETTER_AUTH_SECRET!).update(TERMS_VERSION).digest("base64")}`;
@@ -132,6 +134,8 @@ export const auth = betterAuth({
         after: async (user, ctx) => {
           try {
             await accountSetup.recordNewAccount(user.id, ctx?.path === "/sign-up/email" ? "email" : "github");
+            // O aceite foi usado: sai do navegador, para não valer para outra conta.
+            ctx?.setCookie(TERMS_COOKIE, "", { maxAge: 0, path: "/" });
           } catch (e) {
             await systemDb.delete(userTable).where(eq(userTable.id, user.id));
             throw e;

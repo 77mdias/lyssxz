@@ -1,6 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
-import { TERMS_COOKIE, termsCookieValue } from "./auth";
+import { TERMS_COOKIE, TERMS_COOKIE_MAX_AGE, termsCookieValue } from "./auth";
 
 /**
  * Grava o cookie assinado com o aceite dos termos, antes de mandar a pessoa ao GitHub: sem o corpo do
@@ -13,6 +13,6 @@ export async function acceptTerms() {
     sameSite: "lax", // a volta do GitHub é uma navegação de topo: o cookie precisa ir junto
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 30,
+    maxAge: TERMS_COOKIE_MAX_AGE,
   });
 }

@@ -3,8 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/auth/field";
 import { githubEnabled } from "@/modules/auth/auth";
-import { SIGNUP_CLOSED } from "@/modules/auth/codes";
-import { githubReturnMessage } from "@/modules/auth/messages";
+import { githubReturnNotice } from "@/modules/auth/messages";
 import { safeNext } from "@/modules/auth/redirect";
 import { getSession } from "@/modules/auth/session";
 import { SignInForm } from "./sign-in-form";
@@ -19,8 +18,7 @@ export default async function Page({ searchParams }: PageProps<"/entrar">) {
   const next = safeNext(first(q.next));
   if (await getSession()) redirect(next);
 
-  const error = first(q.error);
-  const returned = githubReturnMessage(error);
+  const returned = githubReturnNotice(first(q.error));
   return (
     <>
       <h1 className="text-feature">Entre na sua conta.</h1>
@@ -29,13 +27,17 @@ export default async function Page({ searchParams }: PageProps<"/entrar">) {
           Senha trocada. Entre com a nova senha.
         </p>
       )}
-      {returned && <FormAlert>{returned}</FormAlert>}
-      {error === SIGNUP_CLOSED && (
+      {returned && (
         <FormAlert>
-          O Lyssxz ainda não abriu.{" "}
-          <Link href="/lista-de-espera" className="underline">
-            Entre na lista de espera.
-          </Link>
+          {returned.text}
+          {returned.link && (
+            <>
+              {" "}
+              <Link href={returned.link.href} className="underline">
+                {returned.link.label}
+              </Link>
+            </>
+          )}
         </FormAlert>
       )}
       <SignInForm next={next} github={githubEnabled} />

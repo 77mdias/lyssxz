@@ -128,6 +128,15 @@ describe("auth: cadastro", () => {
     expect(await usersWith(email)).toHaveLength(1);
   });
 
+  test("depois de criar a conta, o cookie do aceite é apagado na resposta", async () => {
+    const email = newEmail();
+    await invite(email);
+    const r = await signUp(email, {}, { cookie: `lyssxz_terms=${encodeURIComponent(termsCookieValue())}` });
+    expect(r.status).toBe(200);
+    const cleared = r.headers.getSetCookie().find((c) => c.startsWith("lyssxz_terms="));
+    expect(cleared).toMatch(/Max-Age=0/i);
+  });
+
   test("se gravar o perfil falhar, o usuário não fica no banco", async () => {
     const email = newEmail();
     await invite(email);

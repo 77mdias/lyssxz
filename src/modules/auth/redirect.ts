@@ -10,7 +10,9 @@ export function safeNext(next: string | null | undefined): string {
   try {
     const u = new URL(next, base);
     if (u.origin !== base || next.includes("\\") || /[\u0000-\u001f]/.test(next)) return HOME;
-    return `${u.pathname}${u.search}${u.hash}`;
+    const out = `${u.pathname}${u.search}${u.hash}`;
+    // O parser colapsa `/.//host` e `/a/..//host` em `//host`: confere o resultado, não só a entrada.
+    return out.startsWith("//") || out.startsWith("/\\") ? HOME : out;
   } catch {
     return HOME;
   }

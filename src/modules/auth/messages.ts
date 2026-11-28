@@ -44,19 +44,22 @@ export function authMessage(e: AuthError): string | null {
   return e.status === 429 ? MSG.slowDown : MSG.generic;
 }
 
-/** Texto do `?error=` com que o Better Auth devolve quem volta do GitHub para /entrar. */
-export function githubReturnMessage(error: string | undefined): string | null {
+/** Aviso com, quando há, o caminho para seguir: todo erro diz o que fazer. */
+export type Notice = { text: string; link?: { href: string; label: string } };
+
+/** Aviso do `?error=` com que o Better Auth devolve quem volta do GitHub para /entrar. */
+export function githubReturnNotice(error: string | undefined): Notice | null {
   if (!error) return null;
   switch (error) {
     case "access_denied":
-      return MSG.githubCancelled;
+      return { text: MSG.githubCancelled };
     case TERMS_REQUIRED:
-      return MSG.githubNeedsAccount;
+      return { text: MSG.githubNeedsAccount, link: { href: "/cadastro", label: "Criar conta." } };
     case GITHUB_EMAIL_NOT_VERIFIED:
-      return MSG.githubEmail;
+      return { text: MSG.githubEmail };
     case SIGNUP_CLOSED:
-      return null; // a tela mostra o aviso com o link da lista de espera
+      return { text: "O Lyssxz ainda não abriu.", link: { href: "/lista-de-espera", label: "Entre na lista de espera." } };
     default:
-      return MSG.generic;
+      return { text: MSG.generic };
   }
 }

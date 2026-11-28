@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { authMessage, githubReturnMessage, isSignupClosed, MSG } from "@/modules/auth/messages";
+import { authMessage, githubReturnNotice, isSignupClosed, MSG } from "@/modules/auth/messages";
 
 describe("authMessage", () => {
   test("credencial errada não diz qual dos dois", () =>
@@ -12,8 +12,12 @@ describe("authMessage", () => {
   test("cadastro fechado é reconhecido", () => expect(isSignupClosed({ code: "SIGNUP_CLOSED" })).toBe(true));
 });
 
-describe("githubReturnMessage", () => {
-  test("cancelado", () => expect(githubReturnMessage("access_denied")).toBe("Entrada pelo GitHub cancelada. Nenhuma conta foi criada."));
-  test("cadastro fechado fica com a tela (link da lista)", () => expect(githubReturnMessage("SIGNUP_CLOSED")).toBeNull());
-  test("sem erro, nulo", () => expect(githubReturnMessage(undefined)).toBeNull());
+describe("githubReturnNotice", () => {
+  test("cancelado", () =>
+    expect(githubReturnNotice("access_denied")).toEqual({ text: "Entrada pelo GitHub cancelada. Nenhuma conta foi criada." }));
+  test("sem aceite aponta para o cadastro", () =>
+    expect(githubReturnNotice("TERMS_REQUIRED")?.link).toEqual({ href: "/cadastro", label: "Criar conta." }));
+  test("cadastro fechado aponta para a lista de espera", () =>
+    expect(githubReturnNotice("SIGNUP_CLOSED")?.link?.href).toBe("/lista-de-espera"));
+  test("sem erro, nulo", () => expect(githubReturnNotice(undefined)).toBeNull());
 });
