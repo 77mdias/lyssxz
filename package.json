@@ -11,7 +11,7 @@
     "db:migrate": "dbmate --env DATABASE_URL_OWNER --migrations-dir db/migrations --no-dump-schema up",
     "db:new": "dbmate --migrations-dir db/migrations new",
     "db:reset": "dbmate --env DATABASE_URL_OWNER --migrations-dir db/migrations --no-dump-schema drop && pnpm db:migrate",
-    "db:pull": "drizzle-kit pull && rm -rf src/db/meta src/db/*.sql",
+    "db:pull": "drizzle-kit pull && rm -rf src/db/meta src/db/*.sql && sed -i -e '/failed to parse database type/d' -e 's/unknown(/citext(/' -e '1i import { citext } from \"./citext\"' src/db/schema.ts",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "test:e2e": "playwright test",
@@ -21,6 +21,7 @@
     "docker:exec": "sh docker/compose.sh exec app entrypoint.sh"
   },
   "dependencies": {
+    "drizzle-orm": "0.45.4",
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -34,6 +35,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "dbmate": "2.37.0",
+    "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.5",
     "pg": "8.23.1",

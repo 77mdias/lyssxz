@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     ".superpowers/**",
+    "src/db/schema.ts", // gerado por pnpm db:pull
+    "src/db/relations.ts",
     ".swarm/**",
     ".claude-flow/**",
     "playwright-report/**",
