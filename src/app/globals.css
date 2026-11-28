@@ -192,6 +192,31 @@ p {
   transform: scale(.98);
 }
 
+/* botão escuro, §7: ação secundária, mesma forma do botão de corte */
+.btn-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--u);
+  transition: background-color var(--dur-base) var(--ease-snap);
+}
+
+.btn-dark:hover {
+  background: color-mix(in srgb, var(--surface-2), var(--text) 6%);
+}
+
+/* botão pendente: mantém a largura e o foco, só não age (§4.1) */
+.btn-cut[aria-disabled="true"],
+.btn-dark[aria-disabled="true"] {
+  opacity: .6;
+  cursor: default;
+}
+
 /* movimento reduzido, §8.6 */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

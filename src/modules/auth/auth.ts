@@ -7,7 +7,7 @@ import { TERMS_VERSION } from "@/content/legal";
 import { user as userTable, userProfile } from "@/db/schema";
 import { systemDb, systemPool } from "@/db/system";
 import { sendMail } from "@/lib/mail";
-import { GITHUB_EMAIL_NOT_VERIFIED, SIGNUP_CLOSED, TERMS_REQUIRED, TOO_MANY_ATTEMPTS } from "./codes";
+import { GITHUB_EMAIL_NOT_VERIFIED, MIN_PASSWORD_LENGTH, SIGNUP_CLOSED, TERMS_REQUIRED, TOO_MANY_ATTEMPTS } from "./codes";
 import { resetPasswordEmail, verificationEmail } from "./emails";
 import { clearFailures, releaseAttempt, reserveAttempt } from "./lockout";
 import { canSignUp, normalizeEmail } from "./signup-gate";
@@ -84,7 +84,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
-    minPasswordLength: 10,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: ({ user, url }) => sendMail({ to: user.email, ...resetPasswordEmail(url, user.name) }),
   },
