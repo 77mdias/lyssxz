@@ -1,0 +1,11 @@
+.git
+node_modules
+.next
+.env*
+!.env.example
+.superpowers
+.claude
+.claude-flow
+test-results
+playwright-report
+docs

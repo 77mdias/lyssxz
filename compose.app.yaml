@@ -1,0 +1,45 @@
+# App em desenvolvimento com hot reload, segredos do CriptEnv e nenhum .env no disco.
+#   pnpm docker:up      (foreground, com Compose Watch)
+#   pnpm docker:dev     (em segundo plano; edições não sincronizam: use docker:up para editar)
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    image: lyssxz:dev
+    init: true
+    ports:
+      - "127.0.0.1:${APP_PORT:-3002}:3000"
+    environment:
+      CRIPTENV_PROJECT: ${CRIPTENV_PROJECT:-ab941cc3-6387-41ef-9552-05e677673348}
+      CRIPTENV_ENV: ${CRIPTENV_ENV:-development}
+    secrets:
+      - criptenv_api_key
+      - criptenv_vault_password
+    tmpfs:
+      - /tmp
+    volumes:
+      - next-dev:/app/.next
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    develop:
+      watch:
+        - { action: sync, path: ./src, target: /app/src }
+        - { action: sync, path: ./public, target: /app/public }
+        - { action: sync+restart, path: ./db/migrations, target: /app/db/migrations }
+        - { action: sync+restart, path: ./next.config.ts, target: /app/next.config.ts }
+        - { action: sync+restart, path: ./tsconfig.json, target: /app/tsconfig.json }
+        - { action: rebuild, path: ./package.json }
+        - { action: rebuild, path: ./pnpm-lock.yaml }
+
+secrets:
+  criptenv_api_key:
+    environment: CRIPTENV_API_KEY
+  criptenv_vault_password:
+    environment: CRIPTENV_VAULT_PASSWORD
+
+volumes:
+  next-dev:
