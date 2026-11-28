@@ -51,4 +51,10 @@ describe('compose', () => {
       '${CRIPTENV_PROJECT:-ab941cc3-6387-41ef-9552-05e677673348}',
     );
   });
+
+  it('.dockerignore deixa fora todo .env em qualquer pasta, menos o .env.example', () => {
+    const lines = readFileSync('.dockerignore', 'utf8').split('\n').map((l) => l.trim());
+    expect(lines).toContain('**/.env*');
+    expect(lines).toContain('!**/.env.example');
+  });
 });

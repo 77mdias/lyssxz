@@ -9,6 +9,7 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ...(process.env.VITEST ? { max: 1 } : {}), // nos testes, uma conexão só: prova que nada vaza entre transações
 });
+pool.on("error", (e) => console.error("pg pool:", e.message));
 const db = drizzle(pool, { schema });
 
 export type UserTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
