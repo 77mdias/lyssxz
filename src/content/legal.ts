@@ -27,6 +27,16 @@ export function formatVersion(version: string) {
   return `${d} de ${MONTHS[m - 1]} de ${y}`;
 }
 
+/**
+ * Chaves de `LEGAL` que ainda trazem o marcador. O plano de deploy de produção bloqueia a publicação
+ * enquanto esta lista não estiver vazia (não lança no build: o CI roda `next build` com NODE_ENV=production).
+ */
+export function legalPlaceholders(legal: Record<string, string | number> = LEGAL): string[] {
+  return Object.entries(legal)
+    .filter(([, v]) => typeof v === "string" && v.includes(TBD))
+    .map(([k]) => k);
+}
+
 /** Parágrafo (string) ou lista (array de strings). `/remocao`, `/termos` e `/privacidade` viram links na página. */
 export type Block = string | string[];
 export type Section = { id: string; title: string; body: Block[] };
@@ -38,7 +48,8 @@ const CAPTURE_RULES = {
   private: "A captura é privada: só a conta que a pediu a vê. Ela nunca tem link público.",
   expires: `A captura expira em ${DAYS} dias e depois é apagada.`,
   sensitive: "Páginas de login, banco e pagamento não são capturadas.",
-  removal: "Dono de site que quer a remoção pede em /remocao.",
+  // Tirar o "Até essa página abrir..." quando a F4 entregar /remocao (RM-01); hoje a rota ainda dá 404.
+  removal: `Dono de site que quer a remoção pede em /remocao. Até essa página abrir, escreva para ${LEGAL.email}.`,
 };
 
 const CONTACT = `Contato: ${LEGAL.email}.`;
@@ -111,7 +122,7 @@ export const TERMS: Section[] = [
     id: "remocao",
     title: "Remoção a pedido do dono do site",
     body: [
-      "Se você é dono ou responsável por um site e quer que algo seja removido, peça em /remocao. A captura nunca é pública, e o pedido vale também para o que já foi escrito a partir dela.",
+      `Se você é dono ou responsável por um site e quer que algo seja removido, peça em /remocao. Até essa página abrir, escreva para ${LEGAL.email}. A captura nunca é pública, e o pedido vale também para o que já foi escrito a partir dela.`,
     ],
   },
   {
@@ -119,7 +130,7 @@ export const TERMS: Section[] = [
     title: "Apagar a conta",
     body: [
       `Você pode pedir a qualquer momento. Até a tela de exclusão chegar, peça pelo contato desta página, usando o e-mail da conta. O prazo para atender é ${LEGAL.deletionDeadline}.`,
-      "Apagamos a conta e os dados pessoais ligados a ela. Se algo precisar ser guardado por obrigação legal, dizemos o quê.",
+      "Apagar a conta remove a conta e o que está ligado a ela. Contadores de segurança sem ligação direta com a conta e sessões vencidas saem numa limpeza periódica. O que o serviço de e-mail guarda segue a política dele. Se algo precisar ser guardado por obrigação legal, dizemos o quê.",
     ],
   },
   {
@@ -136,7 +147,7 @@ export const PRIVACY_SUMMARY: string[] = [
   "Guardamos o mínimo para a conta funcionar: e-mail, nome se houver, senha em hash e as sessões abertas.",
   CAPTURE_RULES.private,
   `${CAPTURE_RULES.expires} ${CAPTURE_RULES.sensitive}`,
-  `Dois fornecedores recebem dados hoje: o serviço de envio de e-mail e a Cloudflare. ${CAPTURE_RULES.removal}`,
+  `Alguns fornecedores recebem dados hoje, e listamos todos. ${CAPTURE_RULES.removal}`,
   "Você pode pedir para apagar a conta e os dados, pelo contato desta página.",
 ];
 
@@ -157,7 +168,10 @@ export const PRIVACY: Section[] = [
         "senha, guardada só como hash, nunca em texto;",
         "cada sessão aberta, com o IP e o user agent (navegador e sistema) de quem entrou;",
         "a versão dos termos que você aceitou e a hora do aceite;",
-        "eventos de produto gravados no servidor, hoje account_created e email_verified, com a hora e a conta.",
+        "eventos de produto gravados no servidor, hoje account_created e email_verified, com a hora e a conta;",
+        "contadores de segurança para limitar tentativas e bloquear abuso: IP e rota, ou o e-mail em hash, numa janela curta de tempo;",
+        "se o seu e-mail está na lista de espera ou de convites, guardado antes de existir uma conta;",
+        "se você entra com o GitHub: a foto do perfil e os tokens de acesso que o GitHub fornece.",
       ],
       `Quando a captura e a biblioteca de design systems existirem, também guardamos o endereço que você pediu, os itens que você criar ou enviar e o ZIP da captura, que expira em ${DAYS} dias.`,
       "Não usamos ferramenta de análise de terceiros nem cookie de publicidade.",
@@ -187,9 +201,12 @@ export const PRIVACY: Section[] = [
     body: [
       [
         "serviço de envio de e-mail: recebe o seu e-mail e o texto da mensagem, para entregar o e-mail de verificação e o de recuperação de senha;",
-        "Cloudflare: entrega o site (DNS e proxy) e roda o Turnstile, que separa pessoas de robôs nas telas de conta, e por isso vê o IP e dados do navegador.",
+        "Cloudflare: entrega o site (DNS e proxy) e roda o Turnstile, que separa pessoas de robôs nas telas de conta, e por isso vê o IP e dados do navegador;",
+        `hospedagem (${LEGAL.hosting}): o servidor onde a Lyssxz roda e onde os dados ficam guardados;`,
+        "GitHub, só se você escolher entrar com ele: recebemos dele o seu e-mail verificado, o nome, a foto do perfil e os tokens de acesso, e ele sabe que você entrou na Lyssxz;",
+        "Have I Been Pwned: ao criar ou trocar a senha, recebe só os 5 primeiros caracteres do SHA-1 da senha, para conferir se ela já vazou. Nunca recebe a senha inteira, o seu e-mail nem o seu IP.",
       ],
-      "Se você entra com o GitHub, recebemos dele o seu e-mail verificado e o nome. Esses fornecedores podem tratar dados fora do Brasil.",
+      "Esses fornecedores podem tratar dados fora do Brasil.",
       "Esta lista cobre o que existe hoje. Fornecedor novo que receba dados entra aqui, numa nova versão, antes de começar a receber.",
     ],
   },
@@ -204,7 +221,7 @@ export const PRIVACY: Section[] = [
     id: "guarda",
     title: "Quanto tempo guardamos",
     body: [
-      `Os dados da conta ficam enquanto a conta existir. O ZIP da captura dura ${DAYS} dias. Ao apagar a conta, os eventos de produto ficam sem dono: perdem a ligação com você.`,
+      `Os dados da conta ficam enquanto a conta existir. O ZIP da captura dura ${DAYS} dias. Ao apagar a conta, removemos a conta e o que está ligado a ela, e os eventos de produto ficam sem dono: perdem a ligação com você. Contadores de segurança sem ligação direta com a conta e sessões vencidas saem numa limpeza periódica. O que o serviço de e-mail guarda segue a política dele.`,
     ],
   },
   {

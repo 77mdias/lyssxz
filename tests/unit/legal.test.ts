@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
-import { LEGAL, TERMS_VERSION, formatVersion } from "@/content/legal";
+import { LEGAL, TERMS_VERSION, formatVersion, legalPlaceholders } from "@/content/legal";
 
 const text = (el: React.ReactElement) =>
   renderToStaticMarkup(el)
@@ -25,6 +25,17 @@ describe("legal.ts", () => {
   });
 });
 
+describe("legalPlaceholders", () => {
+  test("hoje lista os campos do operador ainda por preencher", () => {
+    expect(legalPlaceholders()).toEqual(["operator", "document", "email", "city", "forum", "deletionDeadline", "hosting"]);
+  });
+
+  test("com tudo preenchido, não lista nada", () => {
+    const filled = Object.fromEntries(Object.entries(LEGAL).map(([k, v]) => [k, typeof v === "string" ? "x" : v]));
+    expect(legalPlaceholders(filled)).toEqual([]);
+  });
+});
+
 describe.each([
   ["/termos", () => import("@/app/termos/page"), /Termos de uso/],
   ["/privacidade", () => import("@/app/privacidade/page"), /Política de privacidade/],
@@ -32,6 +43,12 @@ describe.each([
   test.each(PROMISES)("diz que %s", async (_name, re) => {
     const { default: Page } = await load();
     expect(text(Page())).toMatch(re);
+  });
+
+  test("a remoção tem um caminho que funciona hoje", async () => {
+    const { default: Page } = await load();
+    // o link vira tag, e o tira-tag do teste deixa um espaço depois de /remocao
+    expect(text(Page()).replace("/remocao .", "/remocao.")).toContain(`/remocao. Até essa página abrir, escreva para ${LEGAL.email}.`);
   });
 
   test("abre com o resumo e mostra título, versão e data", async () => {
@@ -64,5 +81,21 @@ describe("/privacidade", () => {
     const t = text(Page());
     for (const re of [/senha/i, /IP/, /user agent/i, /account_created/, /email_verified/, /base legal/i, /Cloudflare/, /serviço de envio de e-mail/i, /apagar/i])
       expect(t).toMatch(re);
+  });
+
+  test("lista todos os fornecedores e os dados de segurança, convites e GitHub", async () => {
+    const { default: Page } = await import("@/app/privacidade/page");
+    const t = text(Page());
+    for (const re of [/hospedagem/i, /GitHub/, /Have I Been Pwned/, /5 primeiros caracteres do SHA-1/, /contadores de segurança/i, /lista de espera ou de convites/i, /foto do perfil/i, /tokens de acesso/i, /alguns fornecedores/i])
+      expect(t).toMatch(re);
+    expect(t).not.toMatch(/dois fornecedores/i);
+  });
+
+  test("não promete prazo de limpeza nem apagar tudo", async () => {
+    const { default: Page } = await import("@/app/privacidade/page");
+    const t = text(Page());
+    expect(t).toMatch(/limpeza periódica/);
+    expect(t).toMatch(/política dele/);
+    expect(t).not.toMatch(/apagamos a conta e os dados pessoais/i);
   });
 });
