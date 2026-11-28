@@ -1,0 +1,56 @@
+{
+  "name": "lyssxz",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:migrate": "dbmate --env DATABASE_URL_OWNER --migrations-dir db/migrations --no-dump-schema up",
+    "db:new": "dbmate --migrations-dir db/migrations new",
+    "db:reset": "dbmate --env DATABASE_URL_OWNER --migrations-dir db/migrations --no-dump-schema drop && pnpm db:migrate",
+    "db:pull": "drizzle-kit pull && rm -rf src/db/meta src/db/*.sql && sed -i -e '/failed to parse database type/d' -e 's/unknown(/citext(/' -e '1i import { citext } from \"./citext\"' src/db/schema.ts",
+    "test": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "test:e2e": "playwright test",
+    "docker:up": "sh docker/compose.sh up --build --watch",
+    "docker:dev": "sh docker/compose.sh up --build -d",
+    "docker:down": "sh docker/compose.sh down",
+    "docker:exec": "sh docker/compose.sh exec app entrypoint.sh"
+  },
+  "dependencies": {
+    "better-auth": "1.7.16",
+    "drizzle-orm": "0.45.4",
+    "next": "16.4.5",
+    "nodemailer": "10.3.1",
+    "pg": "8.23.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.0",
+    "@tailwindcss/turbopack": "4.3.4",
+    "@types/node": "20.19.43",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "dbmate": "2.37.0",
+    "drizzle-kit": "0.31.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.5",
+    "tailwindcss": "4.3.4",
+    "typescript": "5.9.3",
+    "vitest": "5.1.0",
+    "yaml": "2.9.1"
+  },
+  "packageManager": "pnpm@11.5.1",
+  "engines": {
+    "node": ">=24"
+  }
+}
