@@ -10,6 +10,19 @@ Nenhum `.env` com valores no disco. Os segredos ficam cifrados no [CriptEnv](htt
   - `DATABASE_URL` (role `app_user`), `DATABASE_URL_SYSTEM` (role `app_system`) e `DATABASE_URL_OWNER` (dono do banco, só para as migrations). As URLs apontam para a rede do compose (`postgres`).
   - `EMAIL_FROM`, `SMTP_URL` (Mailpit, na rede do compose).
   - Opcionais: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (login com GitHub), `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Turnstile) e `ADMIN_USER_IDS`.
+- **Formato dos valores em desenvolvimento.** Dentro da rede do compose o host é `postgres:5432` (não `localhost:5434`, que é a porta publicada no host) e o Mailpit é `mailpit:1025`. As senhas de desenvolvimento são iguais ao nome da role (`docker/postgres/init/01-roles.sql`), então estes formatos não são segredos:
+
+  | Variável | Formato em desenvolvimento |
+  |---|---|
+  | `DATABASE_URL` | `postgres://app_user:app_user@postgres:5432/lyssxz` |
+  | `DATABASE_URL_SYSTEM` | `postgres://app_system:app_system@postgres:5432/lyssxz` |
+  | `DATABASE_URL_OWNER` | `postgres://postgres:postgres@postgres:5432/lyssxz?sslmode=disable` |
+  | `SMTP_URL` | `smtp://mailpit:1025` |
+  | `APP_URL`, `BETTER_AUTH_URL` | `http://localhost:3002` |
+  | `EMAIL_FROM` | `Lyssxz <nao-responda@lyssxz.local>` |
+  | `BETTER_AUTH_SECRET` | valor aleatório longo (`openssl rand -base64 32`); nunca reutilize o de outro ambiente |
+
+  O `?sslmode=disable` é obrigatório em `DATABASE_URL_OWNER`: o dbmate (migrations) tenta SSL por padrão e o Postgres do compose não o oferece. Os pools do app (`pg`, em `DATABASE_URL` e `DATABASE_URL_SYSTEM`) não precisam dele: sem `sslmode` o `pg` conecta sem SSL (é assim que os testes rodam). Se um Postgres de produção exigir SSL, aí sim use `?sslmode=require` nas três URLs.
 - **Credenciais da máquina, no chaveiro do sistema** (GNOME Keyring, via `secret-tool`), nunca em arquivo:
   - `service criptenv project lyssxz item vault-password`: senha do cofre do projeto. **Guarde também no seu gerenciador de senhas**: sem ela ninguém lê os segredos, nem o CriptEnv.
   - `service criptenv project lyssxz item api-key`: API key `docker-dev`, só leitura (`read:secrets`), presa ao ambiente `development`.
