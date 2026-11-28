@@ -38,6 +38,8 @@ create function log_event(p_name text, p_user uuid, p_props jsonb default '{}')
 returns void language sql set search_path = public as $$
   insert into analytics_event (name, user_id, props) values (p_name, p_user, p_props);
 $$;
+-- O Better Auth (app_system) grava eventos de conta por aqui; app_user e app_worker não executam.
+grant execute on function log_event(text, uuid, jsonb) to app_system;
 
 alter table user_profile enable row level security;
 alter table signup_invite enable row level security;

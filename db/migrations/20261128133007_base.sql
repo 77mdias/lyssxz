@@ -7,7 +7,8 @@ create extension if not exists unaccent;  -- busca da biblioteca sem diferença 
 grant usage on schema public to app_user, app_system, app_worker;
 
 -- O Postgres dá EXECUTE a PUBLIC em toda função nova. Daqui em diante, cada role recebe a sua lista.
-alter default privileges in schema public revoke execute on functions from public;
+-- Sem "in schema": a forma com schema só soma grants e não tira o EXECUTE padrão de PUBLIC.
+alter default privileges revoke execute on functions from public;
 
 grant select, insert, update, delete on all tables in schema public to app_system;
 alter default privileges in schema public grant select, insert, update, delete on tables to app_system;
@@ -89,7 +90,7 @@ drop function touch_updated_at(), host_suffixes(text), app_next_midnight(), app_
 drop domain sha256hex;
 drop domain hostname;
 alter default privileges in schema public revoke select, insert, update, delete on tables from app_system;
-alter default privileges in schema public grant execute on functions to public;
+alter default privileges grant execute on functions to public;
 revoke usage on schema public from app_user, app_system, app_worker;
 drop extension unaccent;
 drop extension citext;

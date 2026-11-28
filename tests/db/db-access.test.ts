@@ -119,16 +119,19 @@ describe("funções", () => {
     expect(r.rows[0].v).toBe(true);
   });
 
-  it("log_event grava o evento", async () => {
-    // sem grant de execute para nenhuma role de app (§2.3): quem chama são as funções SECURITY DEFINER das fases seguintes
-    await owner.query("select log_event('teste_evento', $1, '{\"a\":1}')", [A]);
-    const r = await owner.query("select props from analytics_event where name = 'teste_evento'");
-    await owner.query("delete from analytics_event where name = 'teste_evento'");
-    expect(r.rows[0].props).toEqual({ a: 1 });
+  it("app_system grava evento por log_event (o Better Auth chama assim)", async () => {
+    await appSystem.query("select log_event('account_created', $1, '{}')", [A]);
+    const r = await owner.query("select user_id, props from analytics_event where name = 'account_created'");
+    await owner.query("delete from analytics_event where name = 'account_created'");
+    expect(r.rows).toEqual([{ user_id: A, props: {} }]);
   });
 
-  it("app_user não executa log_event", async () => {
-    await expect(appUser.query("select log_event('x_evento', null)")).rejects.toThrow(/permission denied/);
+  it("app_user e app_worker não executam log_event", async () => {
+    for (const c of [appUser, appWorker]) {
+      await expect(c.query("select log_event('x_evento', null)")).rejects.toThrow(
+        /permission denied for function log_event/,
+      );
+    }
   });
 });
 

@@ -98,7 +98,8 @@ create extension if not exists unaccent;  -- busca da biblioteca sem diferença 
 grant usage on schema public to app_user, app_system, app_worker;
 
 -- O Postgres dá EXECUTE a PUBLIC em toda função nova. Daqui em diante, cada role recebe a sua lista.
-alter default privileges in schema public revoke execute on functions from public;
+-- Sem "in schema": a forma com schema só soma grants e não tira o EXECUTE padrão de PUBLIC.
+alter default privileges revoke execute on functions from public;
 
 grant select, insert, update, delete on all tables in schema public to app_system;
 alter default privileges in schema public grant select, insert, update, delete on tables to app_system;
@@ -239,6 +240,8 @@ create function log_event(p_name text, p_user uuid, p_props jsonb default '{}')
 returns void language sql set search_path = public as $$
   insert into analytics_event (name, user_id, props) values (p_name, p_user, p_props);
 $$;
+-- O Better Auth (app_system) grava eventos de conta por aqui; app_user e app_worker não executam.
+grant execute on function log_event(text, uuid, jsonb) to app_system;
 
 alter table user_profile enable row level security;
 alter table signup_invite enable row level security;
