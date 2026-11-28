@@ -18,6 +18,19 @@ export default defineConfig({
   resolve: { alias },
   test: {
     env,
-    projects: [{ resolve: { alias }, test: { name: "unit", include: ["tests/unit/**/*.test.ts"], environment: "node", env } }],
+    projects: [
+      { resolve: { alias }, test: { name: "unit", include: ["tests/unit/**/*.test.ts"], environment: "node", env } },
+      {
+        resolve: { alias },
+        test: {
+          name: "db",
+          include: ["tests/db/**/*.test.ts"],
+          environment: "node",
+          env,
+          globalSetup: ["tests/db/global-setup.ts"],
+          fileParallelism: false,
+        },
+      },
+    ],
   },
 });
