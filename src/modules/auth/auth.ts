@@ -7,17 +7,16 @@ import { TERMS_VERSION } from "@/content/legal";
 import { user as userTable, userProfile } from "@/db/schema";
 import { systemDb, systemPool } from "@/db/system";
 import { sendMail } from "@/lib/mail";
-import { SIGNUP_CLOSED, TERMS_REQUIRED, TOO_MANY_ATTEMPTS } from "./codes";
+import { GITHUB_EMAIL_NOT_VERIFIED, SIGNUP_CLOSED, TERMS_REQUIRED, TOO_MANY_ATTEMPTS } from "./codes";
 import { resetPasswordEmail, verificationEmail } from "./emails";
-import { clearFailures, isLockedOut, recordFailure } from "./lockout";
+import { clearFailures, releaseAttempt, reserveAttempt } from "./lockout";
 import { canSignUp, normalizeEmail } from "./signup-gate";
 
 // O `next build` também carrega este arquivo (NODE_ENV=production), sem os segredos de execução.
-if (
-  process.env.NODE_ENV === "production" &&
-  process.env.NEXT_PHASE !== "phase-production-build" &&
-  !process.env.TURNSTILE_SECRET_KEY
-)
+const building = process.env.NEXT_PHASE === "phase-production-build";
+if (!building && !process.env.BETTER_AUTH_SECRET)
+  throw new Error("BETTER_AUTH_SECRET ausente: sem ele as sessões e o cookie de aceite dos termos ficariam forjáveis.");
+if (!building && process.env.NODE_ENV === "production" && !process.env.TURNSTILE_SECRET_KEY)
   throw new Error("TURNSTILE_SECRET_KEY ausente: em produção o cadastro e a entrada exigem o captcha do Turnstile.");
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3002";
@@ -26,11 +25,18 @@ const appUrl = process.env.APP_URL ?? "http://localhost:3002";
 export const TERMS_COOKIE = "lyssxz_terms";
 /** Valor do cookie, assinado como o better-call confere (`valor.HMAC-SHA256 em base64`). */
 export const termsCookieValue = () =>
-  `${TERMS_VERSION}.${createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "").update(TERMS_VERSION).digest("base64")}`;
+  `${TERMS_VERSION}.${createHmac("sha256", process.env.BETTER_AUTH_SECRET!).update(TERMS_VERSION).digest("base64")}`;
 
 const github =
   process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
-    ? { github: { clientId: process.env.GITHUB_CLIENT_ID, clientSecret: process.env.GITHUB_CLIENT_SECRET } }
+    ? {
+        github: {
+          clientId: process.env.GITHUB_CLIENT_ID,
+          clientSecret: process.env.GITHUB_CLIENT_SECRET,
+          // conta existente com e-mail não verificado não ganha sessão pelo GitHub (RF-03)
+          requireEmailVerification: true,
+        },
+      }
     : undefined;
 /** A tela só mostra o botão do GitHub quando o provedor está ligado. */
 export const githubEnabled = !!github;
@@ -39,8 +45,11 @@ export const githubEnabled = !!github;
  * Regra única de criação de conta, por e-mail ou GitHub (pontos de revisão 2 e 3).
  * 400, nunca 403: o sign-up do 1.7.16 troca um 403 do hook pela resposta genérica de sucesso.
  */
-async function assertCanCreate(email: string, ctx: GenericEndpointContext | null | undefined) {
+async function assertCanCreate(email: string, ctx: GenericEndpointContext | null | undefined, emailVerified = false) {
   if (!(await canSignUp(email))) throw new APIError("BAD_REQUEST", { code: SIGNUP_CLOSED, message: "Signup is closed" });
+  // Fora do cadastro por e-mail (que confirma pelo link), só entra e-mail já verificado no GitHub (RF-03, CT-03).
+  if (ctx?.path !== "/sign-up/email" && !emailVerified)
+    throw new APIError("BAD_REQUEST", { code: GITHUB_EMAIL_NOT_VERIFIED, message: "GitHub email is not verified" });
   const accepted =
     ctx?.body?.termsAccepted === true ||
     (!!ctx && (await ctx.getSignedCookie(TERMS_COOKIE, ctx.context.secret)) === TERMS_VERSION);
@@ -117,7 +126,7 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user, ctx) => {
-          await assertCanCreate(user.email, ctx);
+          await assertCanCreate(user.email, ctx, user.emailVerified);
         },
         // Roda depois do commit do usuário: se o perfil não gravar, apaga o usuário (sem conta sem aceite).
         after: async (user, ctx) => {
@@ -131,11 +140,14 @@ export const auth = betterAuth({
       },
     },
   },
+  // O captcha roda no `onRequest` do plugin, antes destes hooks: sem captcha válido ninguém chega ao convite
+  // nem ao bloqueio (conferido em 1.7.16, dist/api/index.mjs; teste em tests/db/auth-captcha.test.ts).
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (!EMAIL_PATHS.has(ctx.path) || typeof ctx.body?.email !== "string") return;
       const email = normalizeEmail(ctx.body.email);
-      if (ctx.path === "/sign-in/email" && (await isLockedOut(email)))
+      // Reserva a tentativa antes de conferir a senha: pedidos em paralelo não furam o limite.
+      if (ctx.path === "/sign-in/email" && !(await reserveAttempt(email)))
         throw new APIError("TOO_MANY_REQUESTS", { code: TOO_MANY_ATTEMPTS, message: "Too many failed attempts" });
       // Antes da busca pelo e-mail: senão a resposta mudaria entre e-mail com conta e sem conta.
       if (ctx.path === "/sign-up/email") await assertCanCreate(email, ctx);
@@ -145,7 +157,8 @@ export const auth = betterAuth({
       if (ctx.path !== "/sign-in/email" || typeof ctx.body?.email !== "string") return;
       const returned = ctx.context.returned;
       if (!isAPIError(returned)) await clearFailures(ctx.body.email);
-      else if (returned.statusCode === 401) await recordFailure(ctx.body.email);
+      // só senha errada fica contando; outro erro (e-mail não confirmado, falha de sessão) devolve a reserva
+      else if (returned.body?.code !== "INVALID_EMAIL_OR_PASSWORD") await releaseAttempt(ctx.body.email);
     }),
   },
 });

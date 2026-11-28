@@ -121,8 +121,9 @@ describe("funções", () => {
 
   it("app_system grava evento por log_event (o Better Auth chama assim)", async () => {
     await appSystem.query("select log_event('account_created', $1, '{}')", [A]);
-    const r = await owner.query("select user_id, props from analytics_event where name = 'account_created'");
-    await owner.query("delete from analytics_event where name = 'account_created'");
+    // só o evento deste teste: os testes de auth também gravam account_created no mesmo banco
+    const r = await owner.query("select user_id, props from analytics_event where name = 'account_created' and user_id = $1", [A]);
+    await owner.query("delete from analytics_event where name = 'account_created' and user_id = $1", [A]);
     expect(r.rows).toEqual([{ user_id: A, props: {} }]);
   });
 

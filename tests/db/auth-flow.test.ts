@@ -3,7 +3,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { TERMS_VERSION } from "@/content/legal";
 import { accountSetup, auth, termsCookieValue } from "@/modules/auth/auth";
-import { SIGNUP_CLOSED, TERMS_REQUIRED, TOO_MANY_ATTEMPTS } from "@/modules/auth/codes";
+import { GITHUB_EMAIL_NOT_VERIFIED, SIGNUP_CLOSED, TERMS_REQUIRED, TOO_MANY_ATTEMPTS } from "@/modules/auth/codes";
 import { testEnv } from "../test-env";
 import { countEmailsTo, latestEmailTo } from "./mailpit";
 
@@ -91,6 +91,16 @@ describe("auth: cadastro", () => {
     expect(await usersWith("fora@x.com")).toHaveLength(0);
   });
 
+  test("GitHub com e-mail não verificado não cria conta (RF-03)", async () => {
+    const email = newEmail();
+    await invite(email);
+    const ctx = await auth.$context;
+    await expect(
+      ctx.internalAdapter.createUser({ email, name: "Rafa", emailVerified: false }, { method: "oauth" }),
+    ).rejects.toMatchObject({ body: { code: GITHUB_EMAIL_NOT_VERIFIED } });
+    expect(await usersWith(email)).toHaveLength(0);
+  });
+
   test("e-mail com maiúscula e espaço é o mesmo convidado", async () => {
     const id = randomUUID();
     await invite(`rafa-${id}@exemplo.com`);
@@ -158,6 +168,28 @@ describe("auth: entrar", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  test("10 senhas erradas em paralelo: no máximo 5 chegam à conferência da senha", async () => {
+    const email = newEmail();
+    await invite(email);
+    await signUp(email);
+    await owner.query(`update "user" set "emailVerified" = true where email = $1`, [email]);
+
+    const all = await Promise.all(Array.from({ length: 10 }, () => signIn(email, "Senha-errada-000")));
+    const codes = await Promise.all(all.map(async (r) => (r.status === 401 ? 401 : (await r.json()).code)));
+    expect(codes.filter((c) => c === 401).length).toBeLessThanOrEqual(5);
+    expect(codes.filter((c) => c !== 401).every((c) => c === TOO_MANY_ATTEMPTS)).toBe(true);
+    expect((await signIn(email, PASSWORD)).status).toBe(429);
+  });
+
+  test("erro que não é de senha (e-mail não confirmado) não conta para o bloqueio", async () => {
+    const email = newEmail();
+    await invite(email);
+    await signUp(email);
+    for (let i = 0; i < 6; i++) expect((await signIn(email, PASSWORD)).status).toBe(403);
+    await owner.query(`update "user" set "emailVerified" = true where email = $1`, [email]);
+    expect((await signIn(email, PASSWORD)).status).toBe(200);
   });
 });
 

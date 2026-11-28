@@ -12,26 +12,39 @@ const WINDOW_MS = 15 * 60 * 1000;
 
 const keyOf = (email: string) => `signin:${createHash("sha256").update(normalizeEmail(email)).digest("hex")}`;
 
-export async function isLockedOut(email: string): Promise<boolean> {
-  const [row] = await systemDb.select().from(rateLimit).where(eq(rateLimit.key, keyOf(email)));
-  return !!row && row.count >= MAX_FAILURES && Date.now() - row.lastRequest < WINDOW_MS;
-}
-
-/** Conta um erro; o erro que chega depois de 15 min sem erros recomeça a contagem. Atômico (upsert). */
-export async function recordFailure(email: string): Promise<void> {
+/**
+ * Reserva uma tentativa antes de conferir a senha, num só comando (pedidos em paralelo não furam o limite).
+ * Depois de 15 min sem erros a contagem recomeça. Devolve false (e solta a reserva) quando passa de 5;
+ * a tentativa recusada não estende o bloqueio.
+ */
+export async function reserveAttempt(email: string): Promise<boolean> {
   const now = Date.now();
-  await systemDb
+  const expired = sql`${rateLimit.lastRequest} <= ${now - WINDOW_MS}::bigint`;
+  const [row] = await systemDb
     .insert(rateLimit)
     .values({ key: keyOf(email), count: 1, lastRequest: now })
     .onConflictDoUpdate({
       target: rateLimit.key,
       set: {
-        count: sql`case when ${rateLimit.lastRequest} <= ${now - WINDOW_MS} then 1 else ${rateLimit.count} + 1 end`,
-        lastRequest: now,
+        count: sql`case when ${expired} then 1 else ${rateLimit.count} + 1 end`,
+        lastRequest: sql`case when ${expired} or ${rateLimit.count} < ${MAX_FAILURES} then ${now}::bigint else ${rateLimit.lastRequest} end`,
       },
-    });
+    })
+    .returning({ count: rateLimit.count });
+  if (row.count <= MAX_FAILURES) return true;
+  await releaseAttempt(email);
+  return false;
 }
 
+/** Devolve a reserva de uma tentativa que não foi senha errada. */
+export async function releaseAttempt(email: string): Promise<void> {
+  await systemDb
+    .update(rateLimit)
+    .set({ count: sql`greatest(${rateLimit.count} - 1, 0)` })
+    .where(eq(rateLimit.key, keyOf(email)));
+}
+
+/** Entrada certa: zera a contagem. */
 export async function clearFailures(email: string): Promise<void> {
   await systemDb.delete(rateLimit).where(eq(rateLimit.key, keyOf(email)));
 }

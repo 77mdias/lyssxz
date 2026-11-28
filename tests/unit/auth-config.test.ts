@@ -18,3 +18,18 @@ describe("auth em produção", () => {
     await expect(import("@/modules/auth/auth")).resolves.toHaveProperty("auth");
   });
 });
+
+describe("segredo do Better Auth", () => {
+  it("recusa subir sem BETTER_AUTH_SECRET (o cookie dos termos seria assinado com chave vazia)", async () => {
+    vi.stubEnv("BETTER_AUTH_SECRET", "");
+    await expect(import("@/modules/auth/auth")).rejects.toThrow(/BETTER_AUTH_SECRET/);
+  });
+
+  it("o next build carrega o módulo sem os segredos", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    vi.stubEnv("BETTER_AUTH_SECRET", "");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    await expect(import("@/modules/auth/auth")).resolves.toHaveProperty("auth");
+  });
+});
