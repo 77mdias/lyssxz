@@ -10,6 +10,7 @@ const realFetch = globalThis.fetch;
 
 beforeAll(async () => {
   vi.stubEnv("TURNSTILE_SECRET_KEY", "test-turnstile-secret");
+  vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-turnstile-site");
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
     String(input instanceof Request ? input.url : input).startsWith("https://challenges.cloudflare.com/")
       ? Promise.resolve(Response.json({ success: false, "error-codes": ["invalid-input-response"] }))

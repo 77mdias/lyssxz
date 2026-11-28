@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Captcha, captchaEnabled, captchaHeaders, resetCaptcha } from "@/components/auth/captcha";
+import { Captcha, captchaHeaders, resetCaptcha } from "@/components/auth/captcha";
 import { Field, FormAlert, PasswordField } from "@/components/auth/field";
 import { GithubButton } from "@/components/auth/github-button";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { authMessage, isSignupClosed, MSG } from "@/modules/auth/messages";
 
 type Errors = Partial<Record<"email" | "password" | "terms" | "form", string>>;
 
-export function SignUpForm({ github }: { github: boolean }) {
+export function SignUpForm({ github, captchaSiteKey }: { github: boolean; captchaSiteKey?: string }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
   const [closed, setClosed] = useState(false);
@@ -48,7 +48,7 @@ export function SignUpForm({ github }: { github: boolean }) {
       return;
     }
     if (!requireTerms()) return;
-    if (captchaEnabled && !token) {
+    if (captchaSiteKey && !token) {
       setErrors({ form: MSG.captcha });
       return;
     }
@@ -136,7 +136,7 @@ export function SignUpForm({ github }: { github: boolean }) {
             {errors.terms}
           </p>
         </div>
-        <Captcha onToken={setToken} />
+        <Captcha siteKey={captchaSiteKey} onToken={setToken} />
         <Button type="submit" pending={pending} className="w-full">
           {pending ? "Criando…" : "Criar conta"}
         </Button>

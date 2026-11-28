@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Captcha, captchaEnabled, captchaHeaders, resetCaptcha } from "@/components/auth/captcha";
+import { Captcha, captchaHeaders, resetCaptcha } from "@/components/auth/captcha";
 import { Field, FormAlert, PasswordField } from "@/components/auth/field";
 import { GithubButton } from "@/components/auth/github-button";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/modules/auth/client";
 import { authMessage, MSG } from "@/modules/auth/messages";
 
-export function SignInForm({ next, github }: { next: string; github: boolean }) {
+export function SignInForm({ next, github, captchaSiteKey }: { next: string; github: boolean; captchaSiteKey?: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [unverified, setUnverified] = useState(false);
@@ -28,7 +28,7 @@ export function SignInForm({ next, github }: { next: string; github: boolean }) 
       document.getElementById(email ? "password" : "email")?.focus();
       return;
     }
-    if (captchaEnabled && !token) return setError(MSG.captcha);
+    if (captchaSiteKey && !token) return setError(MSG.captcha);
     setPending(true);
     setError("");
     setUnverified(false);
@@ -73,7 +73,7 @@ export function SignInForm({ next, github }: { next: string; github: boolean }) 
         <Link href="/recuperar-senha" className="self-start text-small text-text-muted underline hover:text-text">
           Esqueci a senha
         </Link>
-        <Captcha onToken={setToken} />
+        <Captcha siteKey={captchaSiteKey} onToken={setToken} />
         <Button type="submit" pending={pending} className="w-full">
           {pending ? "Entrando…" : "Entrar"}
         </Button>

@@ -12,12 +12,27 @@ import { resetPasswordEmail, verificationEmail } from "./emails";
 import { clearFailures, releaseAttempt, reserveAttempt } from "./lockout";
 import { canSignUp, normalizeEmail } from "./signup-gate";
 
+/**
+ * Chave pública do site (Turnstile), lida em execução. O acesso por nome dinâmico impede o Next de embutir
+ * o valor no bundle durante o build (a imagem de produção é construída sem nenhuma variável).
+ */
+export const turnstileSiteKey = () => process.env["NEXT_PUBLIC_TURNSTILE_SITE_KEY"] || undefined;
+
 // O `next build` também carrega este arquivo (NODE_ENV=production), sem os segredos de execução.
 const building = process.env.NEXT_PHASE === "phase-production-build";
 if (!building && !process.env.BETTER_AUTH_SECRET)
   throw new Error("BETTER_AUTH_SECRET ausente: sem ele as sessões e o cookie de aceite dos termos ficariam forjáveis.");
 if (!building && process.env.NODE_ENV === "production" && !process.env.TURNSTILE_SECRET_KEY)
   throw new Error("TURNSTILE_SECRET_KEY ausente: em produção o cadastro e a entrada exigem o captcha do Turnstile.");
+if (!building && !!process.env.TURNSTILE_SECRET_KEY !== !!turnstileSiteKey())
+  throw new Error(
+    "TURNSTILE_SECRET_KEY e NEXT_PUBLIC_TURNSTILE_SITE_KEY precisam vir juntas: só uma delas está definida, " +
+      "e o captcha ficaria exigido sem widget na tela (ou o widget apareceria sem o servidor conferi-lo).",
+  );
+const REQUIRED_ENV = ["APP_URL", "BETTER_AUTH_URL", "EMAIL_FROM", "SMTP_URL", "DATABASE_URL", "DATABASE_URL_SYSTEM"];
+const missingEnv = REQUIRED_ENV.filter((k) => !process.env[k]);
+if (!building && missingEnv.length)
+  throw new Error(`Variáveis de ambiente ausentes: ${missingEnv.join(", ")}. Veja docs/SEGREDOS.md.`);
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3002";
 
@@ -88,12 +103,12 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
     revokeSessionsOnPasswordReset: true,
-    sendResetPassword: ({ user, url }) => sendMail({ to: user.email, ...resetPasswordEmail(url, user.name) }),
+    sendResetPassword: ({ user, url }) => sendMail({ to: user.email, ...resetPasswordEmail(url) }),
   },
   emailVerification: {
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: ({ user, url }) => sendMail({ to: user.email, ...verificationEmail(url, user.name) }),
+    sendVerificationEmail: ({ user, url }) => sendMail({ to: user.email, ...verificationEmail(url) }),
     // `onEmailVerification` do plano: no better-auth 1.7.16 o gancho chama `afterEmailVerification`.
     afterEmailVerification: async (user) => {
       await systemDb.execute(sql`select log_event('email_verified', ${user.id}::uuid, '{}'::jsonb)`);

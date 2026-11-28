@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# Build sem nenhum segredo: o app só lê variáveis em execução, e elas chegam do CriptEnv no start
+# Build sem nenhum segredo nem variável: o app lê tudo em execução, até a chave pública do Turnstile (o servidor
+# a repassa por prop, nada de NEXT_PUBLIC_* embutido no bundle). As variáveis chegam do CriptEnv no start
 # (docker/entrypoint.sh). Veja docs/SEGREDOS.md.
 # Alvo `dev`: next dev com hot reload (compose.app.yaml, Compose Watch).
 
@@ -30,7 +31,7 @@ EXPOSE 3000
 # Aplica as migrations pendentes (idempotente) e sobe o next dev.
 CMD ["sh", "-c", "pnpm db:migrate && exec node_modules/.bin/next dev -H 0.0.0.0 -p 3000"]
 
-# Build de produção, sem segredo (as variáveis só são lidas em execução).
+# Build de produção, sem segredo e sem variável: nada de NEXT_PUBLIC_* é embutido no bundle (veja turnstileSiteKey).
 FROM node:24-bookworm-slim AS build
 ENV NEXT_TELEMETRY_DISABLED=1 COREPACK_HOME=/root/.cache/corepack
 RUN corepack enable

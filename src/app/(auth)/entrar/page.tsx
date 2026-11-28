@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/auth/field";
-import { githubEnabled } from "@/modules/auth/auth";
+import { githubEnabled, turnstileSiteKey } from "@/modules/auth/auth";
 import { githubReturnNotice } from "@/modules/auth/messages";
 import { safeNext } from "@/modules/auth/redirect";
 import { getSession } from "@/modules/auth/session";
@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: PageProps<"/entrar">) {
           )}
         </FormAlert>
       )}
-      <SignInForm next={next} github={githubEnabled} />
+      <SignInForm next={next} github={githubEnabled} captchaSiteKey={turnstileSiteKey()} />
     </>
   );
 }

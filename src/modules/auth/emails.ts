@@ -1,9 +1,9 @@
 // Textos dos e-mails de conta. Os links valem 1 hora (padrão do Better Auth 1.7).
+// Sem o nome do usuário: ele é escolhido por quem cria a conta (ou vem do GitHub) e serviria a phishing.
 type Content = { subject: string; text: string; html: string };
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const firstName = (name: string) => name.trim().split(/\s+/)[0] || "Oi";
 
 function mail(subject: string, intro: string, button: string, url: string, outro: string): Content {
   return {
@@ -13,19 +13,19 @@ function mail(subject: string, intro: string, button: string, url: string, outro
   };
 }
 
-export const verificationEmail = (url: string, name: string) =>
+export const verificationEmail = (url: string) =>
   mail(
     "Confirme seu e-mail no Lyssxz",
-    `${firstName(name)}, falta confirmar seu e-mail para começar a usar o Lyssxz.`,
+    "Olá. Falta confirmar seu e-mail para começar a usar o Lyssxz.",
     "Confirmar e-mail",
     url,
     "O link vale por 1 hora. Se você não criou uma conta no Lyssxz, ignore este e-mail.",
   );
 
-export const resetPasswordEmail = (url: string, name: string) =>
+export const resetPasswordEmail = (url: string) =>
   mail(
     "Crie uma nova senha no Lyssxz",
-    `${firstName(name)}, recebemos um pedido para criar uma nova senha da sua conta.`,
+    "Olá. Recebemos um pedido para criar uma nova senha da sua conta.",
     "Criar nova senha",
     url,
     "O link vale por 1 hora. Se não foi você, ignore este e-mail: sua senha continua a mesma.",

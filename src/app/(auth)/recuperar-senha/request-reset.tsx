@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Captcha, captchaEnabled, captchaHeaders, resetCaptcha } from "@/components/auth/captcha";
+import { Captcha, captchaHeaders, resetCaptcha } from "@/components/auth/captcha";
 import { Field, FormAlert } from "@/components/auth/field";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/modules/auth/client";
 import { authMessage, MSG } from "@/modules/auth/messages";
 
-export function RequestReset() {
+export function RequestReset({ captchaSiteKey }: { captchaSiteKey?: string }) {
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +24,7 @@ export function RequestReset() {
       document.getElementById("email")?.focus();
       return;
     }
-    if (captchaEnabled && !token) return setError(MSG.captcha);
+    if (captchaSiteKey && !token) return setError(MSG.captcha);
     setPending(true);
     setError("");
     setFieldError("");
@@ -62,7 +62,7 @@ export function RequestReset() {
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-pair">
         {error && <FormAlert>{error}</FormAlert>}
         <Field label="E-mail" id="email" type="email" autoComplete="email" required error={fieldError} />
-        <Captcha onToken={setToken} />
+        <Captcha siteKey={captchaSiteKey} onToken={setToken} />
         <Button type="submit" pending={pending} className="w-full">
           {pending ? "Enviando…" : "Enviar link"}
         </Button>
